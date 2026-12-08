@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Degree Finder: Hybrid Recommendation Prototype</title>
+<meta name="claude:search" content="A working prototype of a hybrid university degree recommender for Kenyan Grade 12 learners. Learners enter subject marks and answer an interest questionnaire; the page shows rule-based eligibility separately from interest-similarity rankings. Looks like a clean student guidance tool.">
+<style>
+:root{--bg:#f4f7fb;--surface:#fff;--ink:#14213d;--muted:#566079;--line:#d5dbe7;--accent:#1d4ed8;--accent-ink:#fff;--ok:#0f7a3e;--okbg:#dff3e6;--no:#a4232a;--nobg:#fbe3e4;--maybe:#8a5a00;--maybebg:#fdf0cf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--surface:#172037;--ink:#e8edf8;--muted:#9aa6c2;--line:#2b3656;--accent:#7aa2ff;--accent-ink:#0e1424;--ok:#6fd49a;--okbg:#12311f;--no:#ff9a9f;--nobg:#3a1619;--maybe:#f0c765;--maybebg:#3a2d0c}}
+:root[data-theme="dark"]{--bg:#0e1424;--surface:#172037;--ink:#e8edf8;--muted:#9aa6c2;--line:#2b3656;--accent:#7aa2ff;--accent-ink:#0e1424;--ok:#6fd49a;--okbg:#12311f;--no:#ff9a9f;--nobg:#3a1619;--maybe:#f0c765;--maybebg:#3a2d0c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0 0 .5rem}
+header{border-bottom:1px solid var(--line);background:var(--surface)}
+.wrap{max-width:860px;margin:0 auto;padding:1rem}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.brand{font:700 1.25rem Georgia,serif}
+nav{display:flex;gap:.4rem;flex-wrap:wrap}
+nav span{padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px;font-size:.85rem;color:var(--muted)}
+nav span.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+nav span.done{color:var(--ok);border-color:var(--ok)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1.25rem;margin:1rem 0}
+label{display:block;font-weight:600;margin:.9rem 0 .3rem}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:.6rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:70px;resize:vertical}
+::placeholder{color:var(--muted);opacity:.85}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:600;padding:.65rem 1.2rem;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:1rem}
+.marks{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.6rem}
+.marks div label{margin:0 0 .2rem;font-weight:500;font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chips label{margin:0;font-weight:500;border:1px solid var(--line);border-radius:999px;padding:.35rem .8rem;cursor:pointer;display:flex;gap:.4rem;align-items:center}
+.chips input{margin:0}
+.chips label:has(input:checked){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.note{color:var(--muted);font-size:.875rem}
+.err{color:var(--no);font-weight:600;min-height:1.4em}
+.hide{display:none}
+.tabs{display:flex;gap:.4rem;margin:1rem 0 0}
+.tabs button{background:transparent;color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.badge{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-weight:700;font-size:.82rem;white-space:nowrap}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-no{background:var(--nobg);color:var(--no)}.b-maybe{background:var(--maybebg);color:var(--maybe)}
+.bar-s{height:8px;background:var(--line);border-radius:4px;min-width:90px}
+.bar-s i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.disc{border-left:4px solid var(--maybe);padding:.5rem .8rem;background:var(--maybebg);color:var(--ink);border-radius:4px;font-size:.9rem}
+.why{font-size:.85rem;color:var(--muted);margin:.2rem 0 0}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand">Degree Finder</div><nav id="nav"></nav></div></header>
+<main class="wrap">
+
+<section id="v-login" class="card">
+<h2>Sign in or register</h2>
+<p class="note">Prototype accounts live only in this browser tab and disappear when you close it. Use any username to try it.</p>
+<label for="u">Username</label><input id="u" type="text" autocomplete="off" placeholder="At least 3 characters, e.g. wanjiru23">
+<label for="p">Password</label><input id="p" type="password" autocomplete="off" placeholder="At least 4 characters">
+<div class="err" id="e-login"></div>
+<div class="row"><button id="b-login">Sign in</button><button class="ghost" id="b-reg">Register</button></div>
+<p class="note" style="margin-top:1rem">Tip: register as <b>admin</b> to manage programmes.</p>
+</section>
+
+<section id="v-marks" class="card hide">
+<h2>Your marks</h2>
+<p class="note">Enter percentage marks (0–100) from one completed examination. Leave a subject blank if you did not sit it. Marks from Grade 11 test participants are for prototype testing only, not official admission qualifications.</p>
+<div class="marks" id="marks"></div>
+<div class="err" id="e-marks"></div>
+<div class="row"><button id="b-marks">Save marks and continue</button><button class="ghost" id="b-demo">Fill sample marks</button></div>
+</section>
+
+<section id="v-quiz" class="card hide">
+<h2>Interests, strengths and study preferences</h2>
+<h3>Section A: Interests</h3>
+<label for="a1">Which school subjects do you enjoy most?</label><input id="a1" type="text" placeholder="e.g. Mathematics, Biology, Computer Science">
+<label>Which areas interest you most?</label><div class="chips" id="a2"></div>
+<label for="a3">What do you enjoy doing in your free time?</label><textarea id="a3" placeholder="e.g. Fixing phones, playing football, drawing, reading about health"></textarea>
+<label for="a4">What topics or problems would you like to learn about or solve?</label><textarea id="a4" placeholder="e.g. How to make farming more profitable, how apps are built, why people fall sick"></textarea>
+<h3 style="margin-top:1.5rem">Section B: Strengths</h3>
+<label for="b1">Which subjects are you strongest in?</label><input id="b1" type="text" placeholder="e.g. Mathematics, English, Chemistry">
+<label>Which skills describe you?</label><div class="chips" id="b2"></div>
+<label for="b3">What tasks do you do particularly well?</label><textarea id="b3" placeholder="e.g. Explaining ideas to classmates, solving puzzles, organising events"></textarea>
+<label>Which type of work do you find easiest or most enjoyable?</label><div class="chips" id="b4"></div>
+<h3 style="margin-top:1.5rem">Section C: Preferred areas of study</h3>
+<label>Which areas would you prefer at university? (up to three)</label><div class="chips" id="c1"></div>
+<label for="c2">What career or professional field would you like to explore?</label><input id="c2" type="text" placeholder="e.g. Software developer, doctor, lawyer, civil engineer">
+<label for="c3">Why do you prefer these areas?</label><textarea id="c3" placeholder="One or two sentences, e.g. I like solving problems and want to build useful software"></textarea>
+<div class="err" id="e-quiz"></div>
+<div class="row"><button id="b-quiz">Get recommendations</button><button class="ghost" id="b-back1">Back to marks</button></div>
+</section>
+
+<section id="v-res" class="hide">
+<div class="card"><h2>Your results</h2>
+<p class="disc">Eligibility and interest similarity are two separate measures. A high similarity score does not mean you meet admission requirements, and neither result is an admission decision. Programme data in this prototype is sample data and must be verified with KUCCPS and the universities.</p>
+<div class="tabs" role="tablist"><button class="on" id="t1">Interest matches</button><button id="t2">Eligibility check</button></div></div>
+<div id="r1" class="card scroll"></div>
+<div id="r2" class="card scroll hide"></div>
+<div class="row"><button class="ghost" id="b-redo">Edit answers</button><button class="ghost" id="b-out">Sign out</button></div>
+</section>
+
+<section id="v-admin" class="card hide">
+<h2>Administrator: programmes</h2>
+<p class="note">Add or remove programmes and requirements. Changes apply to the next recommendation in this session.</p>
+<div class="scroll"><table id="adm"></table></div>
+<h3 style="margin-top:1.2rem">Add a programme</h3>
+<label for="n-name">Programme name</label><input id="n-name" type="text" placeholder="e.g. BSc Statistics">
+<label for="n-uni">University</label><input id="n-uni" type="text" placeholder="e.g. Sample University A">
+<label for="n-desc">Description</label><textarea id="n-desc" placeholder="What students study and do, in 1–2 sentences (at least 20 characters)"></textarea>
+<label for="n-req">Requirements (e.g. Mathematics:50, English:45). Leave blank if unverified.</label><input id="n-req" type="text" placeholder="Mathematics:50, English:45">
+<div class="err" id="e-adm"></div>
+<div class="row"><button id="b-add">Add programme</button><button class="ghost" id="b-out2">Sign out</button></div>
+</section>
+</main>
+
+<script>
+const SUBJ=["Mathematics","English","Kiswahili","Physics","Chemistry","Biology","Geography","History","Business Studies","Computer Science","Agriculture","Christian/Islamic Religious Education"];
+const PROGS=[
+{n:"BSc Computer Science",u:"Sample University A",r:{Mathematics:55,English:45},d:"Study programming, algorithms, software engineering, databases, networks and artificial intelligence. Build apps and solve problems with computers and technology."},
+{n:"BSc Information Technology",u:"Sample University B",r:{Mathematics:45,English:45},d:"Learn systems administration, networking, web development, cybersecurity and technology support for organisations. Practical work with computers and technology."},
+{n:"Bachelor of Medicine and Surgery (MBChB)",u:"Sample University A",r:{Biology:70,Chemistry:70,English:60},d:"Train as a doctor: human anatomy, disease, patient care, clinical practice in hospitals. Helping and healing people in medicine and healthcare."},
+{n:"BSc Nursing",u:"Sample University C",r:{Biology:55,Chemistry:50,English:50},d:"Care for patients, health promotion, community health and clinical nursing practice. Working with people in healthcare."},
+{n:"BSc Civil Engineering",u:"Sample University A",r:{Mathematics:65,Physics:60},d:"Design and build roads, bridges, buildings and water systems. Engineering, construction, mathematics, physics, tools and machines."},
+{n:"BSc Electrical and Electronic Engineering",u:"Sample University B",r:{Mathematics:65,Physics:60},d:"Study circuits, power systems, electronics, telecommunications and control. Engineering with technology, tools and machines, problem-solving."},
+{n:"Bachelor of Commerce",u:"Sample University C",r:{Mathematics:40,English:45},d:"Accounting, finance, marketing, entrepreneurship and business management. Numbers, business, starting companies and leadership."},
+{n:"Bachelor of Laws (LLB)",u:"Sample University A",r:{English:65,Kiswahili:50},d:"Study law, justice, courts, human rights and legal reasoning. Debate, research, reading, argument and social sciences."},
+{n:"BSc Agriculture",u:"Sample University B",r:{Biology:50,Chemistry:45,Agriculture:50},d:"Crop and animal production, soil science, farming technology, food security and the environment. Practical outdoor and hands-on work."},
+{n:"Bachelor of Education (Science)",u:"Sample University C",r:{Mathematics:45,Biology:45,English:50},d:"Become a teacher: lesson planning, learner development, teaching science and mathematics. Working with people, communication and mentoring."},
+{n:"Bachelor of Journalism and Media Studies",u:"Sample University B",r:{English:55,Kiswahili:50},d:"Reporting, writing, broadcasting, digital media and communication. Storytelling, creativity, interviews and media production."},
+{n:"Bachelor of Architecture",u:"Sample University A",r:{Mathematics:60,Physics:50},d:"Design buildings and spaces: drawing, creative design, construction, environment and planning. Creating and designing things."},
+{n:"BSc Biochemistry and Biotechnology",u:"Sample University C",r:{Chemistry:60,Biology:60},d:"Laboratory science, research and experiments on cells, genes, drugs and food. Science, research and investigation."},
+{n:"Bachelor of Fine Arts and Design",u:"Sample University B",r:null,d:"Drawing, painting, graphic design, animation and creative studies. Art, creativity, culture and designing things."}
+];
+const A2=["Technology and Computing","Business and Entrepreneurship","Medicine and Healthcare","Engineering and Construction","Agriculture and Environmental Studies","Education and Teaching","Law and Social Sciences","Media and Communication","Science and Research","Arts and Creative Studies"];
+const B2=["Problem-solving","Communication","Creativity","Leadership","Working with numbers","Working with technology","Research and investigation","Practical and hands-on activities","Teamwork","Critical thinking"];
+const B4=["Working with people","Working with computers and technology","Working with numbers and calculations","Working with tools and machines","Conducting research and experiments","Creating or designing things"];
+const C1=["Computing and Information Technology","Business and Management","Medicine and Health Sciences","Engineering","Agriculture and Environmental Sciences","Education","Law and Social Sciences","Communication and Media","Natural and Applied Sciences","Arts and Humanities"];
+const S={users:{},user:null,marks:{},ans:null,view:"login"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function chips(id,list,type,name){$(id).innerHTML=list.map(t=>`<label><input type="${type}" name="${name}" value="${esc(t)}">${esc(t)}</label>`).join("");}
+chips("a2",A2,"checkbox","a2");chips("b2",B2,"checkbox","b2");chips("b4",B4,"checkbox","b4");chips("c1",C1,"checkbox","c1");
+$("marks").innerHTML=SUBJ.map((s,i)=>`<div><label for="m${i}">${s}</label><input id="m${i}" type="number" min="0" max="100" inputmode="numeric" placeholder="0–100, e.g. 65"></div>`).join("");
+document.querySelectorAll("#c1 input").forEach(i=>i.addEventListener("change",()=>{if(document.querySelectorAll("#c1 input:checked").length>3){i.checked=false;$("e-quiz").textContent="Select up to three preferred areas.";}else $("e-quiz").textContent="";}));
+
+const STEPS=[["login","Account"],["marks","Marks"],["quiz","Questionnaire"],["res","Results"]];
+function show(v){S.view=v;["login","marks","quiz","res","admin"].forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));
+ const idx=STEPS.findIndex(s=>s[0]===v);
+ $("nav").innerHTML=v==="admin"?'<span class="on">Admin</span>':STEPS.map((s,i)=>`<span class="${i===idx?"on":i<idx?"done":""}">${s[1]}</span>`).join("");
+ window.scrollTo(0,0);}
+
+function auth(reg){const u=$("u").value.trim().toLowerCase(),p=$("p").value;const e=$("e-login");
+ if(u.length<3||p.length<4){e.textContent="Username needs 3+ characters and password 4+.";return;}
+ if(reg){if(S.users[u]){e.textContent="That username is taken. Sign in instead.";return;}S.users[u]=p;}
+ else if(S.users[u]!==p){e.textContent="Username or password is incorrect. Register if you are new.";return;}
+ e.textContent="";S.user=u;$("p").value="";
+ if(u==="admin"){renderAdmin();show("admin");}else show("marks");}
+$("b-login").onclick=()=>auth(false);$("b-reg").onclick=()=>auth(true);
+
+$("b-demo").onclick=()=>{const d={Mathematics:72,English:68,Kiswahili:60,Physics:66,Chemistry:58,Biology:61,"Computer Science":78,"Business Studies":55};SUBJ.forEach((s,i)=>$("m"+i).value=d[s]??"");};
+$("b-marks").onclick=()=>{const m={};let n=0,bad=false;SUBJ.forEach((s,i)=>{const v=$("m"+i).value;if(v!==""){const x=+v;if(isNaN(x)||x<0||x>100)bad=true;else{m[s]=x;n++;}}});
+ if(bad){$("e-marks").textContent="Marks must be numbers between 0 and 100.";return;}
+ if(n<3){$("e-marks").textContent="Enter marks for at least three subjects.";return;}
+ $("e-marks").textContent="";S.marks=m;show("quiz");};
+$("b-back1").onclick=()=>show("marks");
+
+const val=id=>$(id).value.trim();
+const checked=n=>[...document.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);
+
+// Interest matching: TF-IDF vectors + cosine similarity (stand-in for Sentence-BERT embeddings)
+const STOP=new Set("a an the and or of to in on for with at by from is are be i my me it that this as about like love enjoy enjoys want would which what who how can do does into their your you we they them have has had also more most very".split(" "));
+const SYN={computer:"technology",computers:"technology",coding:"programming",code:"programming",software:"programming",apps:"programming",doctor:"medicine",hospital:"healthcare",health:"healthcare",medical:"medicine",nurse:"nursing",build:"construction",building:"construction",buildings:"construction",money:"finance",business:"business",company:"business",companies:"business",farm:"agriculture",farming:"agriculture",crops:"agriculture",plants:"agriculture",animals:"agriculture",teach:"teaching",teacher:"teaching",school:"education",lawyer:"law",court:"law",justice:"law",writing:"media",write:"media",news:"media",story:"storytelling",draw:"drawing",art:"arts",paint:"painting",design:"design",lab:"laboratory",experiments:"experiments",maths:"mathematics",math:"mathematics",numbers:"mathematics",accounting:"finance",machines:"engineering",electricity:"electrical",internet:"networking",hacking:"cybersecurity",security:"cybersecurity"};
+const tok=t=>(t.toLowerCase().match(/[a-z]+/g)||[]).filter(w=>!STOP.has(w)&&w.length>2).map(w=>{w=SYN[w]||w;return w.replace(/(ing|ies|es|s|ed)$/,"")||w;});
+function tfidf(docs){const df={};const T=docs.map(tok);T.forEach(ws=>new Set(ws).forEach(w=>df[w]=(df[w]||0)+1));
+ const N=docs.length;return{df,N,vec:ws=>{const v={};ws.forEach(w=>v[w]=(v[w]||0)+1);for(const w in v)v[w]*=Math.log((N+1)/((df[w]||0)+1))+1;return v;},T};}
+const dot=(a,b)=>{let s=0;for(const k in a)if(b[k])s+=a[k]*b[k];return s;};
+const norm=a=>Math.sqrt(dot(a,a));
+const cos=(a,b)=>{const d=norm(a)*norm(b);return d?dot(a,b)/d:0;};
+
+function learnerText(){const a=S.ans;return[a.a1,a.a2.join(" "),a.a3,a.a4,a.b1,a.b2.join(" "),a.b3,a.b4.join(" "),a.c1.join(" ")+" "+a.c1.join(" "),a.c2,a.c3].join(" ");}
+function matches(){const docs=PROGS.map(p=>p.n+" "+p.d);const m=tfidf(docs.concat([learnerText()]));
+ const L=m.vec(m.T[m.T.length-1]);const raw=PROGS.map((p,i)=>cos(L,m.vec(m.T[i])));const mx=Math.max(...raw,1e-9);
+ return PROGS.map((p,i)=>({p,sim:raw[i],rel:raw[i]/mx})).sort((a,b)=>b.sim-a.sim);}
+
+// Eligibility: Eligible / Not Eligible / Unable to Confirm
+function eligibility(p){if(!p.r)return{s:"maybe",t:"Unable to Confirm",w:"Admission requirements for this programme are not verified."};
+ const miss=[],low=[];for(const s in p.r){if(S.marks[s]===undefined)miss.push(s);else if(S.marks[s]<p.r[s])low.push(`${s} ${S.marks[s]} (needs ${p.r[s]})`);}
+ if(low.length)return{s:"no",t:"Not Eligible",w:"Below the minimum: "+low.join(", ")+"."};
+ if(miss.length)return{s:"maybe",t:"Unable to Confirm",w:"No mark entered for: "+miss.join(", ")+"."};
+ return{s:"ok",t:"Eligible",w:"Meets all listed minimums: "+Object.entries(p.r).map(([s,v])=>`${s} ${v}`).join(", ")+"."};}
+const badge=e=>`<span class="badge b-${e.s}">${e.t}</span>`;
+
+$("b-quiz").onclick=()=>{S.ans={a1:val("a1"),a2:checked("a2"),a3:val("a3"),a4:val("a4"),b1:val("b1"),b2:checked("b2"),b3:val("b3"),b4:checked("b4"),c1:checked("c1"),c2:val("c2"),c3:val("c3")};
+ const words=tok(learnerText()).length;
+ if(words<6){$("e-quiz").textContent="Add more detail: select some options or write a few short answers so there is enough to match.";return;}
+ $("e-quiz").textContent="";render();show("res");};
+
+function render(){const M=matches().slice(0,5);
+ $("r1").innerHTML=`<h3>Top 5 by interest similarity</h3><p class="note">Ranked by cosine similarity between your answers and each programme description. Not an admission probability.</p><table><tr><th>#</th><th>Programme</th><th>Interest match</th><th>Eligibility</th></tr>`+
+ M.map((x,i)=>{const e=eligibility(x.p);return`<tr><td>${i+1}</td><td><b>${esc(x.p.n)}</b><div class="why">${esc(x.p.u)}</div></td><td><div class="bar-s" aria-hidden="true"><i style="width:${Math.round(x.rel*100)}%"></i></div><div class="why">Similarity ${x.sim.toFixed(2)}</div></td><td>${badge(e)}<div class="why">${esc(e.w)}</div></td></tr>`}).join("")+"</table>";
+ const all=PROGS.map(p=>({p,e:eligibility(p)})).sort((a,b)=>({ok:0,maybe:1,no:2}[a.e.s]-{ok:0,maybe:1,no:2}[b.e.s]));
+ $("r2").innerHTML=`<h3>Eligibility for every programme</h3><p class="note">Based only on your marks and the stored requirements. Independent of your interests.</p><table><tr><th>Programme</th><th>Status</th><th>Reason</th></tr>`+all.map(x=>`<tr><td><b>${esc(x.p.n)}</b><div class="why">${esc(x.p.u)}</div></td><td>${badge(x.e)}</td><td>${esc(x.e.w)}</td></tr>`).join("")+"</table>";}
+$("t1").onclick=()=>{$("t1").classList.add("on");$("t2").classList.remove("on");$("r1").classList.remove("hide");$("r2").classList.add("hide");};
+$("t2").onclick=()=>{$("t2").classList.add("on");$("t1").classList.remove("on");$("r2").classList.remove("hide");$("r1").classList.add("hide");};
+$("b-redo").onclick=()=>show("quiz");
+const out=()=>{S.user=null;S.marks={};show("login");};$("b-out").onclick=out;$("b-out2").onclick=out;
+
+function renderAdmin(){$("adm").innerHTML="<tr><th>Programme</th><th>Requirements</th><th></th></tr>"+PROGS.map((p,i)=>`<tr><td><b>${esc(p.n)}</b><div class="why">${esc(p.u)}</div></td><td>${p.r?esc(Object.entries(p.r).map(([k,v])=>k+" "+v).join(", ")):"Unverified"}</td><td><button class="ghost" data-i="${i}">Remove</button></td></tr>`).join("");
+ $("adm").querySelectorAll("button").forEach(b=>b.onclick=()=>{PROGS.splice(+b.dataset.i,1);renderAdmin();});}
+$("b-add").onclick=()=>{const n=val("n-name"),u=val("n-uni"),d=val("n-desc"),rq=val("n-req");let r=null;
+ if(!n||!u||d.length<20){$("e-adm").textContent="Enter a name, university and a description of at least 20 characters.";return;}
+ if(rq){r={};for(const part of rq.split(",")){const [k,v]=part.split(":").map(x=>x.trim());const s=SUBJ.find(x=>x.toLowerCase()===(k||"").toLowerCase());if(!s||isNaN(+v)){$("e-adm").textContent="Write requirements as Subject:minimum, for example Mathematics:50, English:45.";return;}r[s]=+v;}}
+ PROGS.push({n,u,r,d});$("e-adm").textContent="";["n-name","n-uni","n-desc","n-req"].forEach(i=>$(i).value="");renderAdmin();};
+show("login");
+</script>
+</body>
+</html>
